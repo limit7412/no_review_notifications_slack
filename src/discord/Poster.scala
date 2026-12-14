@@ -46,13 +46,18 @@ object Poster extends notify.Poster {
   // タイトルは先頭の embed のみに付け、継続の embed はタイトル無し(同色)にする。
   private def sectionToEmbeds(section: Section): List[Models.Embed] = {
     val color = hexToInt(section.color.hex)
-    val descriptions = splitLines(section.pulls.map(pullItemText), MaxDescription)
+    val descriptions =
+      splitLines(section.pulls.map(pullItemText), MaxDescription)
     descriptions match {
       // PR が無いセクション(他のセクションに PR がある日に限る)も、
       // タイトルのみの embed として表示する(Slack と表示を揃える)。
       case Nil => List(Models.Embed(title = section.title, color = color))
       case head :: tail =>
-        Models.Embed(title = section.title, description = head, color = color) ::
+        Models.Embed(
+          title = section.title,
+          description = head,
+          color = color
+        ) ::
           tail.map(desc => Models.Embed(description = desc, color = color))
     }
   }
@@ -73,15 +78,18 @@ object Poster extends notify.Poster {
 
   // embed を「最大 MaxEmbedsPerMessage 個」かつ「title+description の合計文字数が
   // MaxMessageChars 以内」になるようメッセージ単位へグループ化する。
-  private def packEmbeds(embeds: List[Models.Embed]): List[List[Models.Embed]] = {
+  private def packEmbeds(
+      embeds: List[Models.Embed]
+  ): List[List[Models.Embed]] = {
     val (messages, last, _) =
-      embeds.foldLeft((List.empty[List[Models.Embed]], List.empty[Models.Embed], 0)) {
-        case ((msgs, current, chars), embed) =>
-          val size = embed.title.length + embed.description.length
-          val overCount = current.length >= MaxEmbedsPerMessage
-          val overChars = current.nonEmpty && chars + size > MaxMessageChars
-          if (overCount || overChars) (msgs :+ current, List(embed), size)
-          else (msgs, current :+ embed, chars + size)
+      embeds.foldLeft(
+        (List.empty[List[Models.Embed]], List.empty[Models.Embed], 0)
+      ) { case ((msgs, current, chars), embed) =>
+        val size = embed.title.length + embed.description.length
+        val overCount = current.length >= MaxEmbedsPerMessage
+        val overChars = current.nonEmpty && chars + size > MaxMessageChars
+        if (overCount || overChars) (msgs :+ current, List(embed), size)
+        else (msgs, current :+ embed, chars + size)
       }
     if (last.isEmpty) messages else messages :+ last
   }

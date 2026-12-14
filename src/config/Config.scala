@@ -7,6 +7,8 @@ case class Config(
     githubToken: String,
     githubUsername: String,
     webhookUrl: String,
+    // エラー通知用の webhook。未設定または空なら None で、エラー通知を行わない。
+    alertWebhookUrl: Option[String],
     // 通知先モード("slack" / "discord")。未設定時は後方互換で "slack"。
     notifyMode: String,
     // 通知対象から外す PR のラベル名(小文字に正規化済み)。未設定時は空で、何も除外しない。
@@ -30,6 +32,8 @@ object Config {
       githubToken = require("GITHUB_TOKEN"),
       githubUsername = require("GITHUB_USERNAME"),
       webhookUrl = require("WEBHOOK_URL"),
+      alertWebhookUrl =
+        sys.env.get("ALERT_WEBHOOK_URL").map(_.trim).filter(_.nonEmpty),
       notifyMode = loadNotifyMode(),
       excludeLabels = parseLabels(sys.env.getOrElse("EXCLUDE_LABELS", "")),
       env = require("ENV")

@@ -59,10 +59,12 @@ private def getListAll[T: Reader](
 ): Either[AppError, List[T]] = {
   def loop(page: Int, acc: List[T]): Either[AppError, List[T]] =
     getList[T](
-      path.addParam("per_page", PER_PAGE.toString).addParam("page", page.toString),
+      path
+        .addParam("per_page", PER_PAGE.toString)
+        .addParam("page", page.toString),
       label
     ) match {
-      case Left(e) => Left(e)
+      case Left(e)     => Left(e)
       case Right(list) =>
         val merged = acc ++ list
         if (list.size < PER_PAGE) Right(merged) else loop(page + 1, merged)

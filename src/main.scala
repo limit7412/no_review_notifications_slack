@@ -18,7 +18,9 @@ import errors.AppError
             case Right(_)  => serverless.Lambda.Response(200, "ok")
             case Left(err) => throw err.toException
           }
-        }
+        },
+        // 失敗を ALERT_WEBHOOK_URL へ通知する。
+        alert.Notifier.send
       )
 }
 

@@ -35,7 +35,7 @@ sls deploy --stage <stage_name>
 
 ```yaml
 WEBHOOK_URL: <通知用 webhook (NOTIFY_MODE に対応した Slack/Discord の webhook URL)>
-ALERT_WEBHOOK_URL: <アラート用 webhook>
+ALERT_WEBHOOK_URL: <エラー通知用 webhook (NOTIFY_MODE と同じ媒体の webhook URL。未設定時はエラー通知しない)>
 GITHUB_TOKEN: <github token(classic)>
 GITHUB_USERNAME: <github ユーザー ID>
 NOTIFY_MODE: <slack | discord (未設定時は slack)>

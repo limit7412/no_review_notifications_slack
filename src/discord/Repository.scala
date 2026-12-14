@@ -39,12 +39,15 @@ object PostRepository {
       catch {
         case NonFatal(e) =>
           Left(
-            AppError(s"failed to send discord message: ${e.getMessage}", Some(e))
+            AppError(
+              s"failed to send discord message: ${e.getMessage}",
+              Some(e)
+            )
           )
       }
 
     sent match {
-      case Left(err) => Left(err)
+      case Left(err)  => Left(err)
       case Right(res) =>
         if (res.code.code == 429 && retriesLeft > 0) {
           Thread.sleep(retryAfterMillis(res.header("Retry-After")))
@@ -52,8 +55,10 @@ object PostRepository {
         } else
           res.body match {
             case Right(_) => Right(())
-            case Left(e) =>
-              Left(AppError(s"failed to send discord message: ${res.code} ${e}"))
+            case Left(e)  =>
+              Left(
+                AppError(s"failed to send discord message: ${res.code} ${e}")
+              )
           }
     }
   }
