@@ -74,7 +74,7 @@ object Usecase {
         acc: List[Models.Team]
     ): Either[AppError, List[Models.Team]] =
       current.parent match {
-        case None         => Right(current :: acc)
+        case None => Right(current :: acc)
         case Some(parent) =>
           TeamRepository
             .findBySlug(org.login, parent.slug)
