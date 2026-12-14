@@ -5,9 +5,10 @@ import errors.AppError
 object Usecase {
   // 送信先は Poster として注入する。ユースケース層は中立モデルのみを扱い、
   // Slack や Discord に固有の表記(リンクの記法、メンション、色の形式)には依存しない。
-  def check(poster: Poster): Either[AppError, Unit] =
+  def check(poster: Poster): Either[AppError, Unit] = {
+    // 休日判定は失敗しても平日として続行するため、Either ではなく Boolean で受ける。
+    val isHoliday = holiday.Usecase.isHoliday()
     for {
-      isHoliday <- holiday.CheckHolidayRepository.get
       pulls <- github.Usecase.getAssignPulls
       (assignPulls, reviewerPulls, teamReviewerPulls) = pulls
       _ <- poster.post(
@@ -20,6 +21,7 @@ object Usecase {
         )
       )
     } yield ()
+  }
 
   // 自分がレビューすべき依頼が残っているかを判定する。
   // レビュアー指名のうち自分(userName)が作成した PR は、自分のレビュー待ちではないため除く。
@@ -78,7 +80,8 @@ object Usecase {
       reviewerPulls: List[github.Models.Pull],
       teamReviewerPulls: List[github.Models.Pull]
   ): Models.Message = {
-    val isReviewer = hasReviewRequest(userName, reviewerPulls, teamReviewerPulls)
+    val isReviewer =
+      hasReviewRequest(userName, reviewerPulls, teamReviewerPulls)
 
     // メンションは、他人のレビュー依頼があり、かつ休日でないときのみ付与する。
     // 自分の PR しかない場合はチャンネル全体を呼ばずに済ませる (#36, #45)。
