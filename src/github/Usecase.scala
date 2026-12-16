@@ -21,8 +21,10 @@ object Usecase {
         )
       )
 
-      // 本人が所有するリポジトリを取得する。
-      userRepos <- RepoRepository.findByUsername(userName)
+      // 本人が所有するリポジトリを private も含めて取得する。
+      // 認証ユーザー基準のエンドポイントだが、上の検証で認証ユーザーと
+      // GITHUB_USERNAME の一致を確かめているため、対象は本人のリポジトリになる。
+      userRepos <- RepoRepository.findByAuthenticatedUser
 
       // 本人が直接所属するチーム一覧(org 情報込み)を1リクエストで取得する。
       // GET /user/teams を使うことで org -> teams -> members の N+1 を排除する。
