@@ -62,7 +62,7 @@ object Models {
     // 揃えて比較する。
     def hasAnyLabel(names: Set[String]): Boolean =
       labels.exists(label =>
-        names.contains(config.Config.asciiLower(label.name.trim))
+        names.contains(config.Normalize.asciiLower(label.name.trim))
       )
 
     // 送信先非依存の中立 PR 項目に変換する。リポジトリ名、PR リンク、

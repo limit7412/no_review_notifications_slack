@@ -13,6 +13,9 @@ case class Config(
     notifyMode: String,
     // 通知対象から外す PR のラベル名(小文字に正規化済み)。未設定時は空で、何も除外しない。
     excludeLabels: Set[String],
+    // 通知対象のリポジトリを owner で絞り込む条件(INCLUDE_OWNERS / EXCLUDE_OWNERS)。
+    // どちらも未設定なら、すべての owner を対象にする。
+    ownerFilter: OwnerFilter,
     env: String
 )
 
@@ -36,6 +39,10 @@ object Config {
         sys.env.get("ALERT_WEBHOOK_URL").map(_.trim).filter(_.nonEmpty),
       notifyMode = loadNotifyMode(),
       excludeLabels = parseLabels(sys.env.getOrElse("EXCLUDE_LABELS", "")),
+      ownerFilter = OwnerFilter.parse(
+        sys.env.getOrElse("INCLUDE_OWNERS", ""),
+        sys.env.getOrElse("EXCLUDE_OWNERS", "")
+      ),
       env = require("ENV")
     )
 
@@ -54,16 +61,11 @@ object Config {
 
   // カンマ区切りのラベル名を集合にする。
   // GitHub のラベル名は大文字小文字を区別しないため、比較用に小文字へ揃える。
-  // 前後の空白と空要素(末尾のカンマなど)は設定の揺れとして読み捨てる。
-  // 環境変数に依存しない純粋関数とし、Pull 側の判定と同じ正規化を共有する。
-  def parseLabels(raw: String): Set[String] =
-    raw.split(',').map(s => asciiLower(s.trim)).filter(_.nonEmpty).toSet
+  // Pull 側の判定と同じ正規化(Normalize)を共有する。
+  def parseLabels(raw: String): Set[String] = Normalize.parseList(raw)
 
-  // ASCII 範囲のみ小文字化する。引数なしの String.toLowerCase() は
-  // Locale.getDefault() に依存し、LANG/LC_* が無い Lambda + Scala Native では
-  // getDefault() が null を返して NPE になるため、Locale 非依存で実装する。
-  def asciiLower(s: String): String =
-    s.map(c => if (c >= 'A' && c <= 'Z') (c + 32).toChar else c)
+  // Locale 非依存の小文字化。実装と理由は Normalize.asciiLower を参照。
+  def asciiLower(s: String): String = Normalize.asciiLower(s)
 
   private def require(key: String): String =
     sys.env.getOrElse(

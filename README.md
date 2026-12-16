@@ -40,6 +40,8 @@ GITHUB_TOKEN: <github token(classic)>
 GITHUB_USERNAME: <github ユーザー ID>
 NOTIFY_MODE: <slack | discord (未設定時は slack)>
 EXCLUDE_LABELS: <通知対象から外す PR のラベル名 (カンマ区切り。未設定時は除外しない)>
+INCLUDE_OWNERS: <通知対象にするリポジトリの owner (カンマ区切り。未設定時はすべての owner が対象)>
+EXCLUDE_OWNERS: <通知対象から外すリポジトリの owner (カンマ区切り。未設定時は除外しない)>
 ENV: <環境名>
 ```
 
@@ -90,6 +92,34 @@ EXCLUDE_LABELS: automerge,dependencies
 未設定または空の場合は、ラベルによる除外を行わない。
 
 除外の適用範囲は draft と同じで、assign / reviewer / reviewer(team) のすべてに適用され、メンション判定も除外後の PR で行う。
+
+## owner による絞り込み
+
+`INCLUDE_OWNERS` と `EXCLUDE_OWNERS` で、通知の集計に含めるリポジトリを owner 単位で絞り込む。
+owner はリポジトリを所有する Organization またはユーザーの login (`owner/repo` の `owner` の部分) である。
+業務用の Organization だけを通知する関数と、それ以外を通知する関数とに分けて運用するための設定である。
+
+```yaml
+# 業務用: acme の PR だけを通知する
+INCLUDE_OWNERS: acme
+```
+
+```yaml
+# 個人用: acme 以外の PR を通知する
+EXCLUDE_OWNERS: acme
+```
+
+- `INCLUDE_OWNERS` を指定すると、列挙した owner のリポジトリだけを対象にする。未設定または空の場合は、すべての owner が対象になる。
+- `EXCLUDE_OWNERS` を指定すると、列挙した owner のリポジトリを対象から外す。
+- 両方に同じ owner を書いた場合は、除外を優先する。
+
+owner はカンマ区切りで複数指定でき、大文字小文字は区別しない (GitHub の login と同じ扱い)。
+前後の空白は無視する。
+個人のリポジトリも Organization と同じく、所有するユーザーの login で判定する。
+
+絞り込みはリポジトリの段階で適用するため、対象外の owner には PR 一覧を取得する API を呼ばない。
+対象外の Organization に属するチームも、リポジトリ一覧を取得する前に外す。
+適用範囲は draft やラベルによる除外と同じで、assign / reviewer / reviewer(team) のすべてに適用され、メンション判定も絞り込み後の PR で行う。
 
 ## 通知対象が無い日の投稿
 
