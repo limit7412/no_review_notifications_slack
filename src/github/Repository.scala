@@ -71,10 +71,17 @@ private def getListAll[T: Reader](
 }
 
 object RepoRepository {
-  def findByUsername(username: String): Either[AppError, List[Models.Repo]] =
+  // 認証ユーザーが所有するリポジトリを private も含めて取得する。
+  // GET /users/{username}/repos は認証していても public リポジトリしか返さず、
+  // private リポジトリの PR が通知から漏れていた (#69)。認証ユーザー基準の
+  // GET /user/repos に affiliation=owner を付け、所有するものだけに絞る。
+  // affiliation の既定値は collaborator と organization_member も含むため、
+  // 指定を外すと所有していないリポジトリまで対象が広がる。
+  // private リポジトリを返すには、トークン(classic)に repo スコープが要る。
+  def findByAuthenticatedUser: Either[AppError, List[Models.Repo]] =
     getListAll[Models.Repo](
-      uri"${GITHUB_API_URL}/users/${username}/repos",
-      s"user(${username}) repos data"
+      uri"${GITHUB_API_URL}/user/repos?affiliation=owner",
+      "authenticated user repos data"
     )
 
   def findByTeam(
