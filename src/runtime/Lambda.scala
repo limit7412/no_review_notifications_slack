@@ -66,7 +66,7 @@ object Lambda {
             write(
               ErrorResponse(
                 statusCode = 500,
-                body = ErrorMessage("Internal Lambda Error", e.getMessage())
+                body = ErrorMessage("Internal Lambda Error", errors.describe(e))
               )
             )
           )

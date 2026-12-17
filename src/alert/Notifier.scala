@@ -69,9 +69,9 @@ object Notifier {
     }
   }
 
-  // 例外を通知本文にする。メッセージが無い例外はクラス名で代用する。
+  // 例外を通知本文にする。原因(cause)のメッセージもつなげ、上限を超える分は切り詰める。
   private[alert] def describe(e: Throwable): String = {
-    val message = Option(e.getMessage).getOrElse(e.getClass.getName)
+    val message = errors.describe(e)
     if (message.length <= MaxMessageLength) message
     else message.take(MaxMessageLength) + "...(省略)"
   }
