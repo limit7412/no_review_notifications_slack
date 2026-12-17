@@ -5,6 +5,7 @@ import errors.{AppError, traverse}
 object Usecase {
   def getRepos: Either[AppError, (List[Models.Repo], List[String])] = {
     val userName = config.Config.instance.githubUsername
+    val ownerFilter = config.Config.instance.ownerFilter
 
     for {
       // /user/teams はトークン所有者(認証ユーザー)基準で返るため、通知対象である
@@ -46,22 +47,42 @@ object Usecase {
       expanded = expandedNested.flatten
         .distinctBy { case (org, team) => (org.login, team.slug) }
 
+      // 対象外の owner(INCLUDE_OWNERS / EXCLUDE_OWNERS)に属するチームは、
+      // リポジトリ一覧を取得する前に外す。チームのリポジトリは同じ org が所有する
+      // ため、ここで外しても通知結果は変わらず、API の呼び出しだけが減る。
+      targetTeams = expanded.filter { case (org, _) =>
+        ownerFilter.allows(org.login)
+      }
+
       // 本人が所属するチームがアクセスできるリポジトリを取得する。
       // (org/team を順に取得し、失敗時は以降を呼ばず短絡する)
-      teamReposNested <- traverse(expanded) { case (org, team) =>
+      teamReposNested <- traverse(targetTeams) { case (org, team) =>
         RepoRepository.findByTeam(org.login, team.slug)
       }
     } yield {
       val teamRepos = teamReposNested.flatten
       // 本人が所属する(親も含む)チームの slug 一覧。チーム宛レビュー依頼の判定に使う。
-      val teamSlugs = expanded.map { case (_, team) => team.slug }.distinct
+      val teamSlugs = targetTeams.map { case (_, team) => team.slug }.distinct
       // userRepos と teamRepos の間、または複数チームの間で同一リポジトリが重複しうるため、
       // full_name をキーに一意化する。これにより PullRepository.findByFullName の
       // 無駄な呼び出しと、通知での PR 重複表示を防ぐ。
-      val repos = (userRepos ++ teamRepos).distinctBy(_.full_name)
+      // owner での絞り込みはここでリポジトリ単位に適用する。PR の一覧を取得する
+      // 前に落とすので、対象外の owner には PR 取得の API も呼ばない。
+      val repos = filterByOwner(
+        (userRepos ++ teamRepos).distinctBy(_.full_name),
+        ownerFilter
+      )
       (repos, teamSlugs)
     }
   }
+
+  // owner が絞り込み条件を満たすリポジトリだけを残す純粋関数。
+  // owner が不明(None)のリポジトリは、後段の PR 取得でも対象にできないため落とす。
+  private[github] def filterByOwner(
+      repos: List[Models.Repo],
+      filter: config.OwnerFilter
+  ): List[Models.Repo] =
+    repos.filter(_.owner.exists(owner => filter.allows(owner.login)))
 
   // 指定チームから親チームを根まで辿り、自身と全祖先チームを返す。
   // /user/teams が返す parent は1階層分しか展開されないため、さらに上の親は
