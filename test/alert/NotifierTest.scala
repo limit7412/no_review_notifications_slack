@@ -31,4 +31,23 @@ class NotifierTest extends munit.FunSuite {
       "java.lang.RuntimeException"
     )
   }
+
+  test("原因(cause)のメッセージを本文につなげる") {
+    val e = errors
+      .AppError("failed to parse pulls", Some(new RuntimeException("boom")))
+      .toException
+    assertEquals(Notifier.describe(e), "failed to parse pulls: boom")
+  }
+
+  test("デコード失敗では JSON パスに続けて失敗の理由を載せる") {
+    val e = intercept[Exception] {
+      upickle.default.read[serverless.Lambda.CloudWatchScheduledEventRequest](
+        "{}"
+      )
+    }
+    assertEquals(
+      Notifier.describe(e),
+      "$: missing keys in dictionary: time at index 1"
+    )
+  }
 }
