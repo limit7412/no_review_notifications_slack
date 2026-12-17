@@ -36,7 +36,7 @@ sls deploy --stage <stage_name>
 ```yaml
 WEBHOOK_URL: <通知用 webhook (NOTIFY_MODE に対応した Slack/Discord の webhook URL)>
 ALERT_WEBHOOK_URL: <エラー通知用 webhook (NOTIFY_MODE と同じ媒体の webhook URL。未設定時はエラー通知しない)>
-GITHUB_TOKEN: <github token(classic)>
+GITHUB_TOKEN: <github token(classic)。private リポジトリの PR も通知するには repo スコープが必要>
 GITHUB_USERNAME: <github ユーザー ID>
 NOTIFY_MODE: <slack | discord (未設定時は slack)>
 EXCLUDE_LABELS: <通知対象から外す PR のラベル名 (カンマ区切り。未設定時は除外しない)>
@@ -46,6 +46,16 @@ ENV: <環境名>
 ```
 
 レビュー依頼がある場合の通知はチャンネル全体メンション (Slack: `<!channel>` / Discord: `@everyone`) で行うため、メンション先を指定する環境変数は必要ない。
+
+## 通知対象のリポジトリ
+
+次の2種類のリポジトリにある open な PR を集計する。
+
+- `GITHUB_USERNAME` 本人が所有するリポジトリ (private を含む)
+- 本人が所属するチーム (親チームを含む) がアクセスできるリポジトリ
+
+本人所有のリポジトリは `GET /user/repos?affiliation=owner` で取得する。
+`GITHUB_TOKEN` に `repo` スコープが無い場合、private リポジトリは一覧に含まれず、その PR は通知されない (エラーにはならない)。
 
 ## メンションの抑制
 
